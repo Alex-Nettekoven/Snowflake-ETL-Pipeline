@@ -1,26 +1,38 @@
 import pandas as pd
 import snowflake.connector
 from snowflake.connector.pandas_tools import write_pandas
+import os
+from dotenv import load_dotenv
 
-# --- IMPORTANT: REPLACE WITH YOUR SNOWFLAKE CREDENTIALS ---
-# In a real project, use a secure way to store these, like environment variables or a config file.
-SNOWFLAKE_USER = 'ABISHEK'
-SNOWFLAKE_PASSWORD = 'Abishek21122002'
-SNOWFLAKE_ACCOUNT = 'CESBIXR-NB42432' # e.g., xy12345.us-east-1
-SNOWFLAKE_WAREHOUSE = 'COMPUTE_WH' # Default warehouse
+# Load the environment variables from the .env file
+load_dotenv()
+
+# --- SECURELY GET CREDENTIALS FROM ENVIRONMENT VARIABLES ---
+SNOWFLAKE_USER = os.getenv('SNOWFLAKE_USER')
+SNOWFLAKE_PASSWORD = os.getenv('SNOWFLAKE_PASSWORD')
+SNOWFLAKE_ACCOUNT = os.getenv('SNOWFLAKE_ACCOUNT')
+SNOWFLAKE_WAREHOUSE = 'COMPUTE_WH'
 SNOWFLAKE_DATABASE = 'SALES_DW'
 SNOWFLAKE_SCHEMA = 'SALES_SCHEMA'
+
+def check_credentials():
+    """Checks if all required Snowflake credentials are set."""
+    if not all([SNOWFLAKE_USER, SNOWFLAKE_PASSWORD, SNOWFLAKE_ACCOUNT]):
+        print("ERROR: One or more Snowflake environment variables are not set.")
+        print("Please create a .env file and set SNOWFLAKE_USER, SNOWFLAKE_PASSWORD, and SNOWFLAKE_ACCOUNT.")
+        return False
+    return True
 
 def get_snowflake_conn():
     """Establishes a connection to Snowflake."""
     try:
         conn = snowflake.connector.connect(
-            user='ABISHEK',
-            password='Abishek21122002',
-            account='CESBIXR-NB42432',
-            warehouse='COMPUTE_WH',
-            database='SALES_DW',
-            schema='SALES_SCHEMA'
+            user=SNOWFLAKE_USER,
+            password=SNOWFLAKE_PASSWORD,
+            account=SNOWFLAKE_ACCOUNT,
+            warehouse=SNOWFLAKE_WAREHOUSE,
+            database=SNOWFLAKE_DATABASE,
+            schema=SNOWFLAKE_SCHEMA
         )
         print("Snowflake connection successful!")
         return conn
@@ -34,7 +46,6 @@ def load_csv_to_snowflake(conn, file_path, table_name):
         print(f"Reading data from {file_path}...")
         df = pd.read_csv(file_path)
         
-        # Make column names uppercase to match Snowflake's default behavior
         df.columns = [col.upper() for col in df.columns]
         
         print(f"Loading data into Snowflake table: {table_name}...")
@@ -42,8 +53,8 @@ def load_csv_to_snowflake(conn, file_path, table_name):
             conn=conn,
             df=df,
             table_name=table_name.upper(),
-            auto_create_table=False, # We already created the tables
-            overwrite=False # Append data
+            auto_create_table=False,
+            overwrite=False
         )
         print(f"Successfully loaded {nrows} rows into {table_name}.")
     except Exception as e:
@@ -51,22 +62,18 @@ def load_csv_to_snowflake(conn, file_path, table_name):
 
 # --- Main execution block ---
 if __name__ == "__main__":
-    # Establish connection
-    connection = get_snowflake_conn()
+    if check_credentials():
+        connection = get_snowflake_conn()
 
-    if connection:
-        # Define file paths and table names
-        # The order is important: load dimensions before facts
-        files_to_load = {
-            'raw_data/customers.csv': 'DIM_CUSTOMER',
-            'raw_data/products.csv': 'DIM_PRODUCT',
-            'raw_data/sales.csv': 'FACT_SALES'
-        }
+        if connection:
+            files_to_load = {
+                'raw_data/customers.csv': 'DIM_CUSTOMER',
+                'raw_data/products.csv': 'DIM_PRODUCT',
+                'raw_data/sales.csv': 'FACT_SALES'
+            }
 
-        # Loop through and load each file
-        for path, table in files_to_load.items():
-            load_csv_to_snowflake(connection, path, table)
-        
-        # Close the connection
-        connection.close()
-        print("Snowflake connection closed.")
+            for path, table in files_to_load.items():
+                load_csv_to_snowflake(connection, path, table)
+            
+            connection.close()
+            print("Snowflake connection closed.")

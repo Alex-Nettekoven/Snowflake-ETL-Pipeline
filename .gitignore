@@ -11,3 +11,6 @@ raw_data/
 
 # Python cache
 __pycache__/
+
+# Secret credentials
+.env
