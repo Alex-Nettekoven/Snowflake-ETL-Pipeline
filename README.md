@@ -15,6 +15,7 @@ The pipeline follows these steps:
     -   *Pandas*: For data manipulation.
     -   *Faker*: For generating mock data.
     -   *Snowflake Connector for Python*: For connecting to and loading data into Snowflake.
+    -   *python-dotenv*: For securely managing credentials.
 -   **SQL**: For defining the data warehouse schema in Snowflake.
 -   **Snowflake**: As the cloud data warehouse.
 -   **Git/GitHub**: For version control and project sharing.
@@ -34,16 +35,22 @@ The pipeline follows these steps:
     ```bash
     pip install -r requirements.txt
     ```
-4.  **Generate the raw data:**
+4.  **Configure Your Credentials (Secure Method):**
+    -   Create a new file in the main project folder named `.env`.
+    -   Add your Snowflake credentials to this file in the following format:
+        ```
+        SNOWFLAKE_USER="YOUR_USERNAME"
+        SNOWFLAKE_PASSWORD="YOUR_PASSWORD"
+        SNOWFLAKE_ACCOUNT="YOUR_ACCOUNT_IDENTIFIER"
+        ```
+    -   The `.gitignore` file is already configured to keep this file from being uploaded to GitHub.
+5.  **Generate the raw data:**
     ```bash
     python3 generate_data.py
     ```
-5.  **Set up the Snowflake Warehouse:**
+6.  **Set up the Snowflake Warehouse:**
     -   Log in to your Snowflake account.
-    -   Run the SQL commands in the `snowflake_setup.sql` file to create the database, schema, and tables.
-6.  **Configure your credentials:**
-    -   Open the `load_to_snowflake.py` script.
-    -   Replace the placeholder credentials with your own Snowflake account details.
+    -   Run the SQL commands in the `snowflake_setup.sql` file (you should create this file and paste the SQL code into it) to create the database, schema, and tables.
 7.  **Run the ETL pipeline:**
     ```bash
     python3 load_to_snowflake.py
